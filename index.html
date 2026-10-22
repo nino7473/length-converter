@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metric Imperial Converter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Convert millimetres to feet and inches (decimal and fractional) and back. Type in any field.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one narrow workbench column — a stack of five editable length fields, options, then try-me chips. */
+:root {
+  --paper: #EDF0F2;
+  --panel: #FFFFFF;
+  --ink: #16212B;
+  --muted: #5A6773;
+  --rule: #CDD5DC;
+  --tape: #F2C230;
+  --tape-ink: #2A2207;
+  --accent: #1D5FAE;
+  --accent-soft: #DCE7F5;
+  --bad: #B3261E;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10161B; --panel: #182129; --ink: #E3E9EE; --muted: #93A1AD; --rule: #2B3743;
+    --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10161B; --panel: #182129; --ink: #E3E9EE; --muted: #93A1AD; --rule: #2B3743;
+  --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.5;
+}
+.wrap {
+  max-width: 640px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { padding-block: 28px 8px; }
+.eyebrow {
+  margin: 0; font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted);
+}
+h1 {
+  margin: 4px 0 0; font-family: var(--f-display); font-weight: 700;
+  font-size: clamp(34px, 8vw, 48px); line-height: 1; letter-spacing: -.01em; text-wrap: balance;
+}
+h1 .arrow { color: var(--accent); font-weight: 600; }
+.lede { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+main { display: grid; gap: 20px; padding-block: 16px 48px; }
+
+.fields {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden;
+}
+.fld {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  padding: 12px 16px 12px; border-top: 1px solid var(--rule);
+}
+.fld:first-child { border-top: 0; }
+.fld.metric { border-bottom: 3px solid var(--rule); }
+.fld.active { background: var(--accent-soft); }
+.fld label {
+  font-family: var(--f-display); font-size: 15px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--muted);
+}
+.fld input {
+  grid-column: 1; min-width: 0; width: 100%; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--ink); border-radius: 0;
+  font: 600 clamp(22px, 5.5vw, 28px)/1.3 var(--f-mono); font-variant-numeric: tabular-nums; padding: 2px 0;
+}
+.fld input:hover { border-bottom-color: var(--rule); }
+.fld input:focus { outline: 0; border-bottom-color: var(--accent); }
+.fld.bad input { border-bottom-color: var(--bad); }
+.fld .sub { grid-column: 1; font-size: 13px; color: var(--muted); min-height: 1.4em; }
+.fld.bad .sub { color: var(--bad); }
+.fld .copy { grid-column: 2; grid-row: 1 / span 3; }
+.copy {
+  font: 600 13px var(--f-body); color: var(--accent); background: transparent;
+  border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-width: 68px;
+}
+.copy:hover { border-color: var(--accent); }
+
+.opts { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.opts label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+select {
+  font: 500 15px var(--f-body); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--rule); border-radius: 8px; padding: 7px 10px; min-width: 120px;
+}
+select:focus-visible, .copy:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+.try { display: grid; gap: 8px; }
+.try h2 { margin: 0; font-family: var(--f-display); font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: 500 14px var(--f-mono); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
+@media (prefers-reduced-motion: no-preference) { .copy, .chip, .fld { transition: background .15s, border-color .15s, color .15s; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">1 in = 25.4 mm exactly</p>
+    <h1>Metric <span class="arrow">⇄</span> Imperial</h1>
+    <p class="lede">Type in any field. The others update as you type.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="fields" id="fields">
+    <div class="fld metric" data-k="mm">
+      <label for="f-mm">Millimetres</label>
+      <input id="f-mm" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+      <span class="sub" id="s-mm">mm</span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+    <div class="fld" data-k="ftFrac">
+      <label for="f-ftFrac">Feet + fractional inch</label>
+      <input id="f-ftFrac" type="text" autocomplete="off" spellcheck="false">
+      <span class="sub" id="s-ftFrac"></span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+    <div class="fld" data-k="ftDec">
+      <label for="f-ftDec">Feet + decimal inch</label>
+      <input id="f-ftDec" type="text" autocomplete="off" spellcheck="false">
+      <span class="sub" id="s-ftDec"></span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+    <div class="fld" data-k="decFt">
+      <label for="f-decFt">Decimal feet</label>
+      <input id="f-decFt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+      <span class="sub" id="s-decFt"></span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+    <div class="fld" data-k="decIn">
+      <label for="f-decIn">Decimal inch</label>
+      <input id="f-decIn" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+      <span class="sub" id="s-decIn"></span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+  </section>
+
+  <div class="opts">
+    <label for="frac">Fraction precision
+      <select id="frac">
+        <option value="2">1/2"</option><option value="4">1/4"</option><option value="8">1/8"</option>
+        <option value="16" selected>1/16"</option><option value="32">1/32"</option><option value="64">1/64"</option>
+      </select>
+    </label>
+    <label for="dec">Decimal places
+      <select id="dec">
+        <option value="1">1</option><option value="2">2</option>
+        <option value="3" selected>3</option><option value="4">4</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="try">
+    <h2>Try</h2>
+    <div class="chips" id="chips"></div>
+  </section>
+</main>
+
+<footer class="wrap">Feet and inches use the international inch (25.4 mm) and foot (304.8 mm). Fractions round to the nearest selected step; the note under the fraction shows how far the rounded value is from the exact one. Imperial fields accept forms like 3'-4 1/2", 3ft 4in, 40.5" or 4½".</footer>
+
+<script>
+(function () {
+  const MM = 25.4;
+  const KEYS = ["mm", "ftFrac", "ftDec", "decFt", "decIn"];
+  const $ = (id) => document.getElementById(id);
+  const inputs = Object.fromEntries(KEYS.map((k) => [k, $("f-" + k)]));
+  const state = { frac: 16, dec: 3, inches: 1000 / MM, src: "mm", srcText: "1000" };
+
+  try { Object.assign(state, JSON.parse(localStorage.getItem("mic-state2") || "{}")); } catch (e) {}
+  function save() { try { localStorage.setItem("mic-state2", JSON.stringify(state)); } catch (e) {} }
+
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const trimNum = (n) => String(+n.toFixed(6));
+
+  /* ---------- parsing ---------- */
+  function parseMetric(raw) {
+    const s = raw.trim().toLowerCase().replace(/\s+/g, "").replace(/mm$/, "").replace(",", ".");
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+    return parseFloat(s);
+  }
+
+  const UNI = { "½": "1/2", "¼": "1/4", "¾": "3/4", "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8" };
+  function parseNumPart(s) {
+    s = s.trim();
+    if (s === "") return 0;
+    let m;
+    if ((m = s.match(/^(?:(\d+\.?\d*|\.\d+)[\s-]+)?(\d+)\s*\/\s*(\d+)$/))) {
+      const den = +m[3]; if (!den) return null;
+      return (m[1] ? parseFloat(m[1]) : 0) + (+m[2]) / den;
+    }
+    if (/^(\d+\.?\d*|\.\d+)$/.test(s)) return parseFloat(s);
+    return null;
+  }
+  // bare: unit assumed for a plain number with no ' or " marks
+  function parseImperial(raw, bare) {
+    let s = raw.trim().toLowerCase()
+      .replace(/[½¼¾⅛⅜⅝⅞]/g, (c) => " " + UNI[c])
+      .replace(/,/g, ".").replace(/[′’‘`´]/g, "'").replace(/[″”“]/g, '"').replace(/''/g, '"')
+      .replace(/\s+/g, " ").trim();
+    let sign = 1;
+    if (/^[-−]/.test(s)) { sign = -1; s = s.replace(/^[-−]\s*/, ""); }
+    else s = s.replace(/^\+\s*/, "");
+    if (!s) return null;
+
+    let feet = 0, rest = s, hasFt = false, hasIn = false;
+    const fm = s.match(/^(.*?)\s*(?:'|ft\.?|feet|foot)\s*(.*)$/);
+    if (fm) {
+      if (fm[1].trim() === "") return null;
+      const f = parseNumPart(fm[1]);
+      if (f === null) return null;
+      feet = f; rest = fm[2].replace(/^[-\s]+/, ""); hasFt = true;
+    }
+    const im = rest.match(/^(.*?)\s*(?:"|in\.?|inch|inches)$/);
+    if (im) { rest = im[1]; hasIn = true; }
+    const v = parseNumPart(rest);
+    if (v === null) return null;
+
+    if (!hasFt && !hasIn && bare === "ft") return { inches: sign * v * 12, read: `${trimNum(v)} ft` };
+    const read = hasFt ? (v ? `${trimNum(feet)} ft + ${trimNum(v)} in` : `${trimNum(feet)} ft`) : `${trimNum(v)} in`;
+    return { inches: sign * (feet * 12 + v), read: (sign < 0 ? "minus " : "") + read };
+  }
+
+  const PARSE = {
+    mm: (s) => { const v = parseMetric(s); return v === null ? null : { inches: v / MM, read: "" }; },
+    ftFrac: (s) => parseImperial(s, "in"),
+    ftDec: (s) => parseImperial(s, "in"),
+    decFt: (s) => parseImperial(s, "ft"),
+    decIn: (s) => parseImperial(s, "in"),
+  };
+  const ERR = {
+    mm: "Enter millimetres, like 1000 or 12,7",
+    ftFrac: `Try 3'-4 1/2", 3' 4" or 4 1/2"`,
+    ftDec: `Try 3'-4.5" or 40.5"`,
+    decFt: `Try 3.375 or 3.375'`,
+    decIn: `Try 40.5 or 40.5"`,
+  };
+
+  /* ---------- formatting ---------- */
+  function formats(inches) {
+    const { frac: den, dec } = state;
+    const neg = inches < 0, a = Math.abs(inches), sg = neg ? "-" : "";
+
+    // feet + decimal inch: x'-y.yyy"
+    let ft = Math.floor(a / 12), rem = +(a - ft * 12).toFixed(dec);
+    if (rem >= 12) { ft += 1; rem = 0; }
+    const ftDec = `${sg}${ft}'-${rem.toFixed(dec)}"`;
+
+    // feet + fractional inch: x'-y y/y"
+    const units = Math.round(a * den);
+    const f2 = Math.floor(units / (12 * den));
+    const r = units - f2 * 12 * den;
+    const whole = Math.floor(r / den);
+    let n = r % den, d = den;
+    if (n) { const g = gcd(n, d); n /= g; d /= g; }
+    const ftFrac = `${sg}${f2}'-${whole}${n ? ` ${n}/${d}` : ""}"`;
+    const devMm = (units / den - a) * MM;
+
+    const mmR = Math.round(a * MM * 1000 + 1e-6) / 1000;
+    return {
+      units, devMm,
+      mm: (neg && mmR ? "-" : "") + String(mmR),
+      ftFrac, ftDec,
+      decFt: `${sg}${(a / 12).toFixed(dec + 1)}'`,
+      decIn: `${sg}${a.toFixed(dec)}"`,
+    };
+  }
+  function devText(dev) {
+    if (Math.abs(dev) < 5e-7) return "exact";
+    const s = Math.abs(dev) < 0.005 ? "<0.01" : Math.abs(dev).toFixed(2);
+    return `${dev > 0 ? "+" : "−"}${s} mm vs exact`;
+  }
+
+  /* ---------- update ---------- */
+  function fieldEl(k) { return inputs[k].closest(".fld"); }
+  function setSub(k, text) { $("s-" + k).textContent = text; }
+
+  // Fill every field except `skip` (the one being typed in)
+  function fill(skip) {
+    const f = formats(state.inches);
+    for (const k of KEYS) {
+      if (k !== skip) inputs[k].value = f[k];
+      fieldEl(k).classList.remove("bad");
+    }
+    setSub("ftFrac", `nearest 1/${state.frac}" · ${devText(f.devMm)}`);
+    if (skip !== "mm") setSub("mm", "mm");
+    for (const k of ["ftDec", "decFt", "decIn"]) if (k !== skip) setSub(k, "");
+  }
+
+  function onInput(k) {
+    const raw = inputs[k].value;
+    for (const j of KEYS) fieldEl(j).classList.toggle("active", j === k);
+    if (raw.trim() === "") { setSub(k, ERR[k]); return; }
+    const p = PARSE[k](raw);
+    if (!p) { fieldEl(k).classList.add("bad"); setSub(k, ERR[k]); return; }
+    state.inches = p.inches; state.src = k; state.srcText = raw;
+    fill(k);
+    if (k === "mm") setSub("mm", "mm");
+    else if (k !== "ftFrac") setSub(k, "Read as " + p.read);
+    else setSub(k, `Read as ${p.read} · shown to nearest 1/${state.frac}" elsewhere`);
+    save();
+  }
+
+  /* ---------- chips ---------- */
+  const CHIPS = [
+    ["mm", "1000"], ["mm", "2440"], ["mm", "12.7"], ["mm", "3.175"],
+    ["ftFrac", `4'-8 1/2"`], ["ftFrac", `3/4"`], ["decFt", "1.5"], ["decIn", "96"],
+  ];
+  $("chips").innerHTML = CHIPS.map(([k, v], i) =>
+    `<button class="chip" type="button" data-i="${i}">${v.replace(/&/g, "&amp;").replace(/</g, "&lt;")}${k === "mm" ? " mm" : k === "decFt" ? " ft" : k === "decIn" ? " in" : ""}</button>`).join("");
+  $("chips").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const [k, v] = CHIPS[+b.dataset.i];
+    inputs[k].value = v; onInput(k); inputs[k].focus();
+  });
+
+  /* ---------- events ---------- */
+  for (const k of KEYS) {
+    inputs[k].addEventListener("input", () => onInput(k));
+    inputs[k].addEventListener("focus", () => inputs[k].select());
+    // tidy the edited field into its standard format when leaving it
+    inputs[k].addEventListener("blur", () => {
+      fieldEl(k).classList.remove("active");
+      if (!fieldEl(k).classList.contains("bad") && inputs[k].value.trim() !== "") fill(null);
+    });
+    inputs[k].addEventListener("keydown", (e) => { if (e.key === "Enter") inputs[k].blur(); });
+  }
+  $("frac").addEventListener("change", (e) => { state.frac = +e.target.value; refreshFromSource(); save(); });
+  $("dec").addEventListener("change", (e) => { state.dec = +e.target.value; refreshFromSource(); save(); });
+
+  // re-derive from what the user last typed, so changing precision never compounds rounding
+  function refreshFromSource() {
+    const p = state.srcText ? PARSE[state.src](state.srcText) : null;
+    if (p) state.inches = p.inches;
+    fill(null);
+  }
+
+  $("fields").addEventListener("click", (e) => {
+    const b = e.target.closest(".copy"); if (!b) return;
+    const inp = b.parentElement.querySelector("input");
+    const v = inp.value;
+    const done = () => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200); };
+    const fallback = () => { inp.focus(); inp.select(); b.textContent = "Selected"; setTimeout(() => (b.textContent = "Copy"), 1500); };
+    try { navigator.clipboard.writeText(v).then(done, fallback); } catch (err) { fallback(); }
+  });
+
+  $("frac").value = String(state.frac); $("dec").value = String(state.dec);
+  refreshFromSource();
+
+  window.__mic = { parseImperial, parseMetric, formats, state };
+})();
+</script>
+
+</html>
