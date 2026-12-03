@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: one narrow workbench column — a stack of five editable length fields, options, then try-me chips. */
+/* Layout: one narrow workbench column — options on top, a stack of five editable length fields, then the last three conversions. */
 :root {
   --paper: #EDF0F2;
   --panel: #FFFFFF;
@@ -97,19 +97,28 @@ select {
   font: 500 15px var(--f-body); color: var(--ink); background: var(--panel);
   border: 1px solid var(--rule); border-radius: 8px; padding: 7px 10px; min-width: 120px;
 }
-select:focus-visible, .copy:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select:focus-visible, .copy:focus-visible, .hrow:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 
-.try { display: grid; gap: 8px; }
-.try h2 { margin: 0; font-family: var(--f-display); font-size: 18px; font-weight: 600; letter-spacing: .02em; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  font: 500 14px var(--f-mono); color: var(--ink); background: var(--panel);
-  border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+.hist { display: grid; gap: 8px; }
+.hist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hist h2 { margin: 0; font-family: var(--f-display); font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+.linkbtn { font: 500 13px var(--f-body); color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.hist ol { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.hist li + li { border-top: 1px solid var(--rule); }
+.hrow {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: baseline;
+  padding: 12px 16px; background: transparent; border: 0; color: var(--ink); text-align: left; cursor: pointer;
+  font: 600 18px/1.3 var(--f-mono); font-variant-numeric: tabular-nums;
 }
-.chip:hover { border-color: var(--accent); }
+.hrow:hover { background: var(--accent-soft); }
+.hrow span { min-width: 0; overflow-wrap: anywhere; }
+.hrow .u { font: 500 13px var(--f-body); color: var(--muted); margin-left: 4px; }
+.hist .none { margin: 0; padding: 14px 16px; color: var(--muted); background: var(--panel); border: 1px dashed var(--rule); border-radius: 12px; }
+.hist .note { margin: 0; font-size: 13px; color: var(--muted); }
 footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
-@media (prefers-reduced-motion: no-preference) { .copy, .chip, .fld { transition: background .15s, border-color .15s, color .15s; } }
+@media (prefers-reduced-motion: no-preference) { .copy, .hrow, .fld { transition: background .15s, border-color .15s, color .15s; } }
 </style>
 
 <header class="top">
@@ -121,6 +130,21 @@ footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
 </header>
 
 <main class="wrap">
+  <div class="opts">
+    <label for="frac">Fraction precision
+      <select id="frac">
+        <option value="2">1/2"</option><option value="4">1/4"</option><option value="8">1/8"</option>
+        <option value="16" selected>1/16"</option><option value="32">1/32"</option><option value="64">1/64"</option>
+      </select>
+    </label>
+    <label for="dec">Decimal places
+      <select id="dec">
+        <option value="1">1</option><option value="2">2</option>
+        <option value="3" selected>3</option><option value="4">4</option>
+      </select>
+    </label>
+  </div>
+
   <section class="fields" id="fields">
     <div class="fld metric" data-k="mm">
       <label for="f-mm">Millimetres</label>
@@ -154,24 +178,13 @@ footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
     </div>
   </section>
 
-  <div class="opts">
-    <label for="frac">Fraction precision
-      <select id="frac">
-        <option value="2">1/2"</option><option value="4">1/4"</option><option value="8">1/8"</option>
-        <option value="16" selected>1/16"</option><option value="32">1/32"</option><option value="64">1/64"</option>
-      </select>
-    </label>
-    <label for="dec">Decimal places
-      <select id="dec">
-        <option value="1">1</option><option value="2">2</option>
-        <option value="3" selected>3</option><option value="4">4</option>
-      </select>
-    </label>
-  </div>
-
-  <section class="try">
-    <h2>Try</h2>
-    <div class="chips" id="chips"></div>
+  <section class="hist" aria-labelledby="hist-h">
+    <div class="hist-head">
+      <h2 id="hist-h">History</h2>
+      <button class="linkbtn" id="hist-clear" type="button" hidden>Clear</button>
+    </div>
+    <div id="hist-body"></div>
+    <p class="note">Last 3 conversions, saved when you leave a field or press Enter. Tap one to load it.</p>
   </section>
 </main>
 
@@ -319,31 +332,53 @@ footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
     save();
   }
 
-  /* ---------- chips ---------- */
-  const CHIPS = [
-    ["mm", "1000"], ["mm", "2440"], ["mm", "12.7"], ["mm", "3.175"],
-    ["ftFrac", `4'-8 1/2"`], ["ftFrac", `3/4"`], ["decFt", "1.5"], ["decIn", "96"],
-  ];
-  $("chips").innerHTML = CHIPS.map(([k, v], i) =>
-    `<button class="chip" type="button" data-i="${i}">${v.replace(/&/g, "&amp;").replace(/</g, "&lt;")}${k === "mm" ? " mm" : k === "decFt" ? " ft" : k === "decIn" ? " in" : ""}</button>`).join("");
-  $("chips").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    const [k, v] = CHIPS[+b.dataset.i];
-    inputs[k].value = v; onInput(k); inputs[k].focus();
+  /* ---------- history ---------- */
+  const HMAX = 3;
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem("mic-hist") || "[]").filter((h) => h && typeof h.inches === "number").slice(0, HMAX); } catch (e) {}
+  function saveHist() { try { localStorage.setItem("mic-hist", JSON.stringify(hist)); } catch (e) {} }
+  function addHist() {
+    const entry = { inches: state.inches, src: state.src, srcText: state.srcText };
+    const key = (h) => formats(h.inches).mm;
+    hist = [entry, ...hist.filter((h) => key(h) !== key(entry))].slice(0, HMAX);
+    saveHist(); renderHist();
+  }
+  const escH = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function renderHist() {
+    $("hist-clear").hidden = !hist.length;
+    $("hist-body").innerHTML = hist.length
+      ? "<ol>" + hist.map((h, i) => {
+          const f = formats(h.inches);
+          return `<li><button class="hrow" type="button" data-i="${i}" aria-label="Load ${escH(f.mm)} mm"><span>${escH(f.mm)}<span class="u">mm</span></span><span>${escH(f.ftFrac)}</span></button></li>`;
+        }).join("") + "</ol>"
+      : `<p class="none">No conversions yet. Enter a length above and press Enter.</p>`;
+  }
+  $("hist-body").addEventListener("click", (e) => {
+    const b = e.target.closest(".hrow"); if (!b) return;
+    const h = hist[+b.dataset.i]; if (!h) return;
+    Object.assign(state, { inches: h.inches, src: h.src || "mm", srcText: h.srcText || "" });
+    for (const j of KEYS) fieldEl(j).classList.remove("active");
+    fill(null); save();
   });
+  $("hist-clear").addEventListener("click", () => { hist = []; saveHist(); renderHist(); });
 
   /* ---------- events ---------- */
+  let dirty = false;
   for (const k of KEYS) {
-    inputs[k].addEventListener("input", () => onInput(k));
+    inputs[k].addEventListener("input", () => { dirty = true; onInput(k); });
     inputs[k].addEventListener("focus", () => inputs[k].select());
     // tidy the edited field into its standard format when leaving it
     inputs[k].addEventListener("blur", () => {
       fieldEl(k).classList.remove("active");
-      if (!fieldEl(k).classList.contains("bad") && inputs[k].value.trim() !== "") fill(null);
+      if (!fieldEl(k).classList.contains("bad") && inputs[k].value.trim() !== "") {
+        fill(null);
+        if (dirty) addHist();
+      }
+      dirty = false;
     });
     inputs[k].addEventListener("keydown", (e) => { if (e.key === "Enter") inputs[k].blur(); });
   }
-  $("frac").addEventListener("change", (e) => { state.frac = +e.target.value; refreshFromSource(); save(); });
+  $("frac").addEventListener("change", (e) => { state.frac = +e.target.value; refreshFromSource(); renderHist(); save(); });
   $("dec").addEventListener("change", (e) => { state.dec = +e.target.value; refreshFromSource(); save(); });
 
   // re-derive from what the user last typed, so changing precision never compounds rounding
@@ -364,6 +399,7 @@ footer { font-size: 13px; color: var(--muted); padding-block: 0 32px; }
 
   $("frac").value = String(state.frac); $("dec").value = String(state.dec);
   refreshFromSource();
+  renderHist();
 
   window.__mic = { parseImperial, parseMetric, formats, state };
 })();
