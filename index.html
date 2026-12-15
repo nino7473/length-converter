@@ -22,6 +22,8 @@
   --accent-soft: #DCE7F5;
   --bad: #B3261E;
   --ok: #1E7A45;
+  --math: #C2410C;
+  --math-soft: #FDE4CF;
   --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --f-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -29,13 +31,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #10161B; --panel: #182129; --ink: #E3E9EE; --muted: #93A1AD; --rule: #2B3743;
-    --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C; --ok: #6FCF97;
+    --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C; --ok: #6FCF97; --math: #FFA45C; --math-soft: #3D2616;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #10161B; --panel: #182129; --ink: #E3E9EE; --muted: #93A1AD; --rule: #2B3743;
-  --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C; --ok: #6FCF97;
+  --tape: #D9A923; --tape-ink: #1C1604; --accent: #74AEF2; --accent-soft: #1C2D42; --bad: #F2948C; --ok: #6FCF97; --math: #FFA45C; --math-soft: #3D2616;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -76,16 +78,27 @@ main { display: grid; gap: 20px; padding-block: 16px 48px; }
   font-family: var(--f-display); font-size: 15px; font-weight: 600; letter-spacing: .04em;
   text-transform: uppercase; color: var(--muted);
 }
-.fld input {
-  grid-column: 1; min-width: 0; width: 100%; border: 0; border-bottom: 2px solid transparent;
+.inbox { grid-column: 1; position: relative; min-width: 0; }
+.fld input, .mirror {
+  min-width: 0; width: 100%; border: 0; border-bottom: 2px solid transparent;
   background: transparent; color: var(--ink); border-radius: 0;
   font: 600 clamp(22px, 5.5vw, 28px)/1.3 var(--f-mono); font-variant-numeric: tabular-nums; padding: 2px 0;
 }
+.fld input { position: relative; z-index: 1; }
+/* Maths highlight: the input's text goes transparent and a mirror behind it draws the same text, with the sum in orange */
+.mirror {
+  position: absolute; inset: 0; display: none; white-space: pre; overflow: hidden;
+  pointer-events: none; color: var(--ink);
+}
+.mirror > span { display: inline-block; }
+.mirror .op { color: var(--math); }
+.inbox.math .mirror { display: block; }
+.inbox.math input { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); }
 .fld input:hover { border-bottom-color: var(--rule); }
 .fld input:focus { outline: 0; border-bottom-color: var(--accent); }
 .fld.bad input { border-bottom-color: var(--bad); }
 .fld .sub { grid-column: 1; font-size: 13px; color: var(--muted); min-height: 1.4em; overflow-wrap: anywhere; }
-.fld .sub.calc { color: var(--accent); font-family: var(--f-mono); font-weight: 600; }
+.fld .sub.calc { color: var(--math); font-family: var(--f-mono); font-weight: 600; }
 .fld.bad .sub { color: var(--bad); font-family: var(--f-body); font-weight: 400; }
 .fld .copy { grid-column: 2; grid-row: 1 / span 3; }
 .copy {
@@ -133,7 +146,7 @@ footer p { margin: 0 0 8px; }
   <div class="wrap">
     <p class="eyebrow">1 in = 25.4 mm exactly</p>
     <h1>Metric <span class="arrow">⇄</span> Imperial</h1>
-    <p class="lede">Type in any field. The others update as you type. Every field does maths: <code>1200/3</code>, <code>3'-4" + 2 1/2"</code>, <code>2*(150+25)</code>.</p>
+    <p class="lede">Type in any field. The others update as you type. Every field does maths, and the sum part turns orange so you can see where it starts: <code>1200/3</code>, <code>3'-4" + 2 1/2"</code>, <code>2*(150+25)</code>.</p>
   </div>
 </header>
 
@@ -156,31 +169,31 @@ footer p { margin: 0 0 8px; }
   <section class="fields" id="fields">
     <div class="fld metric" data-k="mm">
       <label for="f-mm">Millimetres</label>
-      <input id="f-mm" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inbox"><input id="f-mm" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mirror" aria-hidden="true"></div></div>
       <span class="sub" id="s-mm">mm</span>
       <button class="copy" type="button" aria-label="Copy millimetres" title="Copy"></button>
     </div>
     <div class="fld" data-k="ftFrac">
       <label for="f-ftFrac">Feet + fractional inch</label>
-      <input id="f-ftFrac" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inbox"><input id="f-ftFrac" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mirror" aria-hidden="true"></div></div>
       <span class="sub" id="s-ftFrac"></span>
       <button class="copy" type="button" aria-label="Copy feet and fractional inch" title="Copy"></button>
     </div>
     <div class="fld" data-k="ftDec">
       <label for="f-ftDec">Feet + decimal inch</label>
-      <input id="f-ftDec" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inbox"><input id="f-ftDec" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mirror" aria-hidden="true"></div></div>
       <span class="sub" id="s-ftDec"></span>
       <button class="copy" type="button" aria-label="Copy feet and decimal inch" title="Copy"></button>
     </div>
     <div class="fld" data-k="decFt">
       <label for="f-decFt">Decimal feet</label>
-      <input id="f-decFt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inbox"><input id="f-decFt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mirror" aria-hidden="true"></div></div>
       <span class="sub" id="s-decFt"></span>
       <button class="copy" type="button" aria-label="Copy decimal feet" title="Copy"></button>
     </div>
     <div class="fld" data-k="decIn">
       <label for="f-decIn">Decimal inch</label>
-      <input id="f-decIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inbox"><input id="f-decIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mirror" aria-hidden="true"></div></div>
       <span class="sub" id="s-decIn"></span>
       <button class="copy" type="button" aria-label="Copy decimal inch" title="Copy"></button>
     </div>
@@ -222,11 +235,28 @@ footer p { margin: 0 0 8px; }
   const UNIT_ALIAS = { mm: "mm", cm: "cm", m: "m", feet: "ft", foot: "ft", ft: "ft", "'": "ft", inches: "in", inch: "in", in: "in", '"': "in" };
   const UNI = { "½": "1/2", "¼": "1/4", "¾": "3/4", "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8" };
 
+  // normalise, keeping map[i] = index in the raw text, so tokens can point back at what was typed
+  function normalise(raw) {
+    let out = "", map = [];
+    for (let i = 0; i < raw.length; i++) {
+      let c = raw[i].toLowerCase(), n = 1;
+      if (raw.substr(i, 2) === "''") { c = '"'; n = 2; }
+      else if (UNI[c]) c = " " + UNI[c];
+      else if (c === ",") c = ".";
+      else if (/[′’‘`´]/.test(c)) c = "'";
+      else if (/[″”“]/.test(c)) c = '"';
+      else if (/[−–—]/.test(c)) c = "-";
+      else if (/[×·]/.test(c)) c = "*";
+      else if (c === "÷") c = "/";
+      for (const ch of c) { out += ch; map.push(i); }
+      i += n - 1;
+    }
+    map.push(raw.length);
+    return { s: out, map };
+  }
+
   function tokenize(raw) {
-    const s = raw.toLowerCase()
-      .replace(/[½¼¾⅛⅜⅝⅞]/g, (c) => " " + UNI[c])
-      .replace(/,/g, ".").replace(/[′’‘`´]/g, "'").replace(/[″”“]/g, '"').replace(/''/g, '"')
-      .replace(/[−–—]/g, "-").replace(/[×·]/g, "*").replace(/÷/g, "/");
+    const { s, map } = normalise(raw);
     const toks = [];
     let i = 0;
     while (i < s.length) {
@@ -236,13 +266,13 @@ footer p { margin: 0 0 8px; }
       if ((m = rest.match(/^\s+/))) { i += m[0].length; continue; }
       if ((m = rest.match(/^(\d+)\/(\d+)/))) {
         if (!+m[2]) return null;
-        toks.push({ t: "num", v: +m[1] / +m[2], frac: true, calc: +m[1] >= +m[2], txt: m[0], ws });
+        toks.push({ t: "num", v: +m[1] / +m[2], frac: true, calc: +m[1] >= +m[2], txt: m[0], ws, at: map[i + m[1].length] });
       } else if ((m = rest.match(/^(\d+\.?\d*|\.\d+)/))) {
-        toks.push({ t: "num", v: parseFloat(m[1]), txt: m[1], ws });
+        toks.push({ t: "num", v: parseFloat(m[1]), txt: m[1], ws, at: map[i] });
       } else if ((m = rest.match(/^(mm|cm|feet|foot|ft|inches|inch|in|m(?![a-z])|'|")(?:\.(?!\d))?/))) {
-        toks.push({ t: "unit", u: UNIT_ALIAS[m[1]], ws });
+        toks.push({ t: "unit", u: UNIT_ALIAS[m[1]], ws, at: map[i] });
       } else if ((m = rest.match(/^[-+*/()x]/))) {
-        toks.push({ t: "op", v: m[0] === "x" ? "*" : m[0], ws });
+        toks.push({ t: "op", v: m[0] === "x" ? "*" : m[0], ws, at: map[i] });
       } else return null;
       i += m[0].length;
     }
@@ -250,11 +280,14 @@ footer p { margin: 0 0 8px; }
   }
 
   // Values carry inches (len) or a plain number (scalar).
-  // Returns { inches, read, expr } or null. `dflt` is the unit for bare numbers.
-  function parseLength(raw, dflt) {
+  // Returns { inches, read, expr, mathAt } or null. `dflt` is the unit for bare numbers.
+  // `info.mathAt` gets the raw index where maths starts, even while the sum is still incomplete.
+  function parseLength(raw, dflt, info = {}) {
+    info.mathAt = -1;
     const toks = tokenize(raw);
     if (!toks || !toks.length) return null;
     let p = 0, expr = false;
+    const math = (tk) => { expr = true; if (info.mathAt < 0) info.mathAt = tk.at; };
     const peek = (o = 0) => toks[p + o];
     const isOp = (tk, v) => tk && tk.t === "op" && tk.v === v;
     const toLen = (x) => (x.len ? x : { len: true, v: x.v * UNIT_IN[dflt], parts: x.parts.map((q) => q + " " + dflt) });
@@ -263,7 +296,7 @@ footer p { margin: 0 0 8px; }
     // number, optionally mixed (4 1/2, 4-1/2"), optionally with a unit
     function literal() {
       const a = peek(); if (!a || a.t !== "num") fail();
-      p++; if (a.calc) expr = true;
+      p++; if (a.calc) math(a);
       let v = a.v, txt = a.txt;
       const b = peek();
       if (!a.frac && b && b.t === "num" && b.frac && b.ws) { p++; v += b.v; txt += " " + b.txt; }
@@ -291,7 +324,7 @@ footer p { margin: 0 0 8px; }
     }
     function primary() {
       if (isOp(peek(), "(")) {
-        p++; expr = true;
+        math(peek()); p++;
         const x = sum();
         if (!isOp(peek(), ")")) fail();
         p++;
@@ -312,7 +345,7 @@ footer p { margin: 0 0 8px; }
       for (;;) {
         const t = peek();
         if (!isOp(t, "*") && !isOp(t, "/")) return x;
-        p++; expr = true;
+        p++; math(t);
         const y = unary();
         if (t.v === "*") {
           if (x.len && y.len) fail();
@@ -329,7 +362,7 @@ footer p { margin: 0 0 8px; }
       for (;;) {
         const t = peek();
         if (!isOp(t, "+") && !isOp(t, "-")) return x;
-        p++; expr = true;
+        p++; math(t);
         let y = product();
         if (x.len !== y.len) { x = toLen(x); y = toLen(y); }
         x = { len: x.len, v: t.v === "+" ? x.v + y.v : x.v - y.v, parts: [] };
@@ -342,12 +375,12 @@ footer p { margin: 0 0 8px; }
       x = toLen(x);
       if (!isFinite(x.v)) return null;
       const read = expr ? "" : (x.neg ? "minus " : "") + x.parts.join(" + ");
-      return { inches: x.v, read, expr };
+      return { inches: x.v, read, expr, mathAt: info.mathAt };
     } catch (e) { return null; }
   }
   // unit a plain number takes in each field
   const DEFAULT = { mm: "mm", ftFrac: "in", ftDec: "in", decFt: "ft", decIn: "in" };
-  const PARSE = Object.fromEntries(KEYS.map((k) => [k, (s) => parseLength(s, DEFAULT[k])]));
+  const PARSE = Object.fromEntries(KEYS.map((k) => [k, (s, info) => parseLength(s, DEFAULT[k], info)]));
   const ERR = {
     mm: "Try 1000, 12,7 or 1200/3 + 25",
     ftFrac: `Try 3'-4 1/2", 3' 4" or 3'-4" + 2 1/2"`,
@@ -394,13 +427,27 @@ footer p { margin: 0 0 8px; }
 
   /* ---------- update ---------- */
   function fieldEl(k) { return inputs[k].closest(".fld"); }
+
+  // colour the operator that starts the maths, and everything after it
+  const escT = (v) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function paint(k, raw, at) {
+    const box = inputs[k].parentElement, m = box.lastElementChild;
+    if (at < 0 || at >= raw.length) { box.classList.remove("math"); m.textContent = ""; return; }
+    m.innerHTML = `<span>${escT(raw.slice(0, at))}<span class="op">${escT(raw.slice(at))}</span></span>`;
+    box.classList.add("math");
+    syncScroll(k);
+  }
+  function syncScroll(k) {
+    const m = inputs[k].parentElement.lastElementChild;
+    if (m.firstElementChild) m.firstElementChild.style.transform = `translateX(${-inputs[k].scrollLeft}px)`;
+  }
   function setSub(k, text, calc) { const el = $("s-" + k); el.textContent = text; el.classList.toggle("calc", !!calc); }
 
   // Fill every field except `skip` (the one being typed in)
   function fill(skip) {
     const f = formats(state.inches);
     for (const k of KEYS) {
-      if (k !== skip) inputs[k].value = f[k];
+      if (k !== skip) { inputs[k].value = f[k]; paint(k, "", -1); }
       fieldEl(k).classList.remove("bad");
     }
     setSub("ftFrac", `nearest 1/${state.frac}" · ${devText(f.devMm)}`);
@@ -411,8 +458,10 @@ footer p { margin: 0 0 8px; }
   function onInput(k) {
     const raw = inputs[k].value;
     for (const j of KEYS) fieldEl(j).classList.toggle("active", j === k);
+    const info = {};
+    const p = raw.trim() === "" ? null : PARSE[k](raw, info);
+    paint(k, raw, raw.trim() === "" ? -1 : info.mathAt);
     if (raw.trim() === "") { setSub(k, ERR[k]); return; }
-    const p = PARSE[k](raw);
     if (!p) { fieldEl(k).classList.add("bad"); setSub(k, ERR[k]); return; }
     state.inches = p.inches; state.src = k; state.srcText = raw;
     fill(k);
@@ -460,6 +509,7 @@ footer p { margin: 0 0 8px; }
   for (const k of KEYS) {
     inputs[k].addEventListener("input", () => { dirty = true; onInput(k); });
     inputs[k].addEventListener("focus", () => inputs[k].select());
+    for (const ev of ["scroll", "keyup", "click", "select", "input"]) inputs[k].addEventListener(ev, () => requestAnimationFrame(() => syncScroll(k)));
     // tidy the edited field into its standard format (and resolve any sum) when leaving it
     inputs[k].addEventListener("blur", () => {
       fieldEl(k).classList.remove("active");
